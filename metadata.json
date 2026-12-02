@@ -1,0 +1,6 @@
+{
+  "name": "암 치료비 계산기",
+  "description": "고액 치료와 재발을 가정해 10년 동안 드는 암 치료비·간병비·생활비와 가입한 보험으로 받을 보험금을 비교하는 계산기입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
