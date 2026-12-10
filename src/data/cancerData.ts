@@ -1,4 +1,5 @@
 import {
+  ActiveChemoOption,
   CancerId,
   CaregivingType,
   ChemoOption,
@@ -21,13 +22,13 @@ export interface CancerInfo {
   showTransplant?: boolean;
   defaultFirst: {
     surgery: SurgeryOption;
-    chemo: ChemoOption;
+    chemo: ActiveChemoOption[];
     radiation: RadiationOption;
     transplant: TransplantOption;
   };
   defaultRecurrence: {
     surgery: SurgeryOption;
-    chemo: ChemoOption;
+    chemo: ActiveChemoOption[];
     radiation: RadiationOption;
     transplant: TransplantOption;
   };
@@ -39,75 +40,75 @@ export const CANCER_LIST: CancerInfo[] = [
     name: '위암',
     annualBasicCost: 3_958_000,
     isHighCostCancer: true,
-    defaultFirst: { surgery: 'robot', chemo: 'standard', radiation: 'none', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'none', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: ['standard'], radiation: 'none', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'none', transplant: 'none' },
   },
   {
     id: 'colorectal',
     name: '대장암',
     annualBasicCost: 4_280_000,
-    defaultFirst: { surgery: 'robot', chemo: 'targeted', radiation: 'none', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'targeted', radiation: 'imrt', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: ['targeted'], radiation: 'none', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['targeted'], radiation: 'imrt', transplant: 'none' },
   },
   {
     id: 'lung',
     name: '폐암',
     annualBasicCost: 6_840_000,
     isHighCostCancer: true,
-    defaultFirst: { surgery: 'general', chemo: 'targeted', radiation: 'imrt', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'imrt', transplant: 'none' },
+    defaultFirst: { surgery: 'general', chemo: ['targeted'], radiation: 'imrt', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'imrt', transplant: 'none' },
   },
   {
     id: 'liver',
     name: '간암',
     annualBasicCost: 6_120_000,
     isHighCostCancer: true,
-    defaultFirst: { surgery: 'general', chemo: 'immuno', radiation: 'proton', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'heavy_ion', transplant: 'none' },
+    defaultFirst: { surgery: 'general', chemo: ['immuno'], radiation: 'proton', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'heavy_ion', transplant: 'none' },
   },
   {
     id: 'pancreas',
     name: '췌장암',
     annualBasicCost: 7_950_000,
     isHighCostCancer: true,
-    defaultFirst: { surgery: 'general', chemo: 'targeted', radiation: 'heavy_ion', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'none', transplant: 'none' },
+    defaultFirst: { surgery: 'general', chemo: ['targeted'], radiation: 'heavy_ion', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'none', transplant: 'none' },
   },
   {
     id: 'breast',
     name: '유방암',
     annualBasicCost: 4_460_000,
-    defaultFirst: { surgery: 'robot', chemo: 'targeted', radiation: 'imrt', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'imrt', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: ['targeted'], radiation: 'imrt', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'imrt', transplant: 'none' },
   },
   {
     id: 'prostate',
     name: '전립선암',
     annualBasicCost: 3_420_000,
-    defaultFirst: { surgery: 'robot', chemo: 'none', radiation: 'heavy_ion', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'targeted', radiation: 'imrt', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: [], radiation: 'heavy_ion', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['targeted'], radiation: 'imrt', transplant: 'none' },
   },
   {
     id: 'thyroid',
     name: '갑상선암',
     annualBasicCost: 1_890_000,
     isSimilarCancer: true,
-    defaultFirst: { surgery: 'robot', chemo: 'none', radiation: 'none', transplant: 'none' },
-    defaultRecurrence: { surgery: 'general', chemo: 'targeted', radiation: 'none', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: [], radiation: 'none', transplant: 'none' },
+    defaultRecurrence: { surgery: 'general', chemo: ['targeted'], radiation: 'none', transplant: 'none' },
   },
   {
     id: 'cervix',
     name: '자궁경부암',
     annualBasicCost: 3_650_000,
-    defaultFirst: { surgery: 'robot', chemo: 'standard', radiation: 'imrt', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'imrt', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: ['standard'], radiation: 'imrt', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'imrt', transplant: 'none' },
   },
   {
     id: 'kidney',
     name: '신장암',
     annualBasicCost: 4_150_000,
-    defaultFirst: { surgery: 'robot', chemo: 'targeted', radiation: 'none', transplant: 'none' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'none', transplant: 'none' },
+    defaultFirst: { surgery: 'robot', chemo: ['targeted'], radiation: 'none', transplant: 'none' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'none', transplant: 'none' },
   },
   {
     id: 'leukemia',
@@ -115,8 +116,8 @@ export const CANCER_LIST: CancerInfo[] = [
     annualBasicCost: 14_800_000,
     isHighCostCancer: true,
     showTransplant: true,
-    defaultFirst: { surgery: 'none', chemo: 'targeted', radiation: 'none', transplant: 'allogeneic' },
-    defaultRecurrence: { surgery: 'none', chemo: 'immuno', radiation: 'none', transplant: 'allogeneic' },
+    defaultFirst: { surgery: 'none', chemo: ['targeted'], radiation: 'none', transplant: 'allogeneic' },
+    defaultRecurrence: { surgery: 'none', chemo: ['immuno'], radiation: 'none', transplant: 'allogeneic' },
   },
 ];
 

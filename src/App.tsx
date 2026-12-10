@@ -12,10 +12,12 @@ import {
   SAMPLE_INSURANCE,
 } from './data/cancerData';
 import {
+  ActiveChemoOption,
   CancerId,
   CustomerSituation,
   InsuranceFocusTarget,
   InsuranceProfile,
+  StepOverrideKey,
   TreatmentDetail,
   TreatmentPhaseState,
 } from './types/calculator';
@@ -30,7 +32,7 @@ function getInitialPhase(
   const preset = phase === 'first' ? cancer.defaultFirst : cancer.defaultRecurrence;
   return {
     surgery: preset.surgery,
-    chemo: preset.chemo,
+    chemo: [...preset.chemo],
     radiation: preset.radiation,
     transplant: preset.transplant,
     overrides: {},
@@ -98,6 +100,37 @@ export default function App() {
     ) => {
       const updater = (prev: TreatmentPhaseState): TreatmentPhaseState => {
         const nextOverrides = { ...prev.overrides };
+
+        if (category === 'chemo') {
+          if (optionKey === 'none') {
+            delete nextOverrides['chemo-standard'];
+            delete nextOverrides['chemo-targeted'];
+            delete nextOverrides['chemo-immuno'];
+            return {
+              ...prev,
+              chemo: [],
+              overrides: nextOverrides,
+            };
+          }
+
+          const activeKey = optionKey as ActiveChemoOption;
+          const exists = prev.chemo.includes(activeKey);
+          const order: ActiveChemoOption[] = ['standard', 'targeted', 'immuno'];
+          const nextChemo = exists
+            ? prev.chemo.filter((k) => k !== activeKey)
+            : order.filter((k) => k === activeKey || prev.chemo.includes(k));
+
+          if (exists) {
+            delete nextOverrides[`chemo-${activeKey}`];
+          }
+
+          return {
+            ...prev,
+            chemo: nextChemo,
+            overrides: nextOverrides,
+          };
+        }
+
         delete nextOverrides[category];
         return {
           ...prev,
@@ -118,15 +151,15 @@ export default function App() {
   const handleUpdateStepOverride = useCallback(
     (
       phase: 'first' | 'recurrence',
-      category: 'surgery' | 'chemo' | 'radiation' | 'transplant',
+      overrideKey: StepOverrideKey,
       patch: Partial<TreatmentDetail>
     ) => {
       const updater = (prev: TreatmentPhaseState): TreatmentPhaseState => ({
         ...prev,
         overrides: {
           ...prev.overrides,
-          [category]: {
-            ...prev.overrides[category],
+          [overrideKey]: {
+            ...prev.overrides[overrideKey],
             ...patch,
           },
         },

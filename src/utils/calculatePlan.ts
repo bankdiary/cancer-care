@@ -6,6 +6,7 @@ import {
   SILSON_PRESETS,
 } from '../data/cancerData';
 import {
+  ActiveChemoOption,
   CalculationResult,
   CustomerSituation,
   GapInsight,
@@ -13,6 +14,7 @@ import {
   ReceiptItem,
   ReceiptPromptInfo,
   SilsonPolicyOverride,
+  StepOverrideKey,
   TreatmentDetail,
   TreatmentPhaseState,
 } from '../types/calculator';
@@ -27,19 +29,36 @@ export interface CalculatorInputState {
   insurance: InsuranceProfile;
 }
 
-export function getActiveTreatments(phase: TreatmentPhaseState): TreatmentDetail[] {
-  const order: Array<{ category: 'surgery' | 'chemo' | 'radiation' | 'transplant'; optionKey: string }> = [
-    { category: 'surgery', optionKey: phase.surgery },
-    { category: 'chemo', optionKey: phase.chemo },
-    { category: 'radiation', optionKey: phase.radiation },
-    { category: 'transplant', optionKey: phase.transplant },
-  ];
+const CHEMO_ORDER: ActiveChemoOption[] = ['standard', 'targeted', 'immuno'];
 
+export function getActiveTreatments(phase: TreatmentPhaseState): TreatmentDetail[] {
   const list: TreatmentDetail[] = [];
-  for (const item of order) {
-    const detail = buildTreatmentDetail(item.category, item.optionKey, phase.overrides[item.category]);
-    if (detail) list.push(detail);
+
+  const surgeryDetail = buildTreatmentDetail('surgery', phase.surgery, phase.overrides['surgery']);
+  if (surgeryDetail) list.push(surgeryDetail);
+
+  for (const chemoKey of CHEMO_ORDER) {
+    if (phase.chemo.includes(chemoKey)) {
+      const overrideKey: StepOverrideKey = `chemo-${chemoKey}`;
+      const chemoDetail = buildTreatmentDetail('chemo', chemoKey, phase.overrides[overrideKey]);
+      if (chemoDetail) list.push(chemoDetail);
+    }
   }
+
+  const radiationDetail = buildTreatmentDetail(
+    'radiation',
+    phase.radiation,
+    phase.overrides['radiation']
+  );
+  if (radiationDetail) list.push(radiationDetail);
+
+  const transplantDetail = buildTreatmentDetail(
+    'transplant',
+    phase.transplant,
+    phase.overrides['transplant']
+  );
+  if (transplantDetail) list.push(transplantDetail);
+
   return list;
 }
 
@@ -440,15 +459,21 @@ export function calculatePlan(input: CalculatorInputState): CalculationResult {
     }
 
     // 10년 반복 치료비 (암주요치료비 · 하이클래스): paid per year where major treatment occurs
-    const chemoItem = p.treatments.find((t) => t.category === 'chemo');
-    const chemoYears = chemoItem ? Math.max(1, chemoItem.years || 1) : 0;
-    const majorYearsInPhase = Math.max(p.treatments.length > 0 ? 1 : 0, chemoYears);
-    const hasNonCoveredMajor = p.treatments.some((t) => !t.isCovered);
+    const chemoItems = p.treatments.filter((t) => t.category === 'chemo');
+    const maxChemoYears = chemoItems.reduce(
+      (maxY, t) => Math.max(maxY, Math.max(1, t.years || 1)),
+      0
+    );
+    const majorYearsInPhase = Math.max(p.treatments.length > 0 ? 1 : 0, maxChemoYears);
 
-    if (majorYearsInPhase > 0) {
-      majorAndHighClassPaid += input.insurance.majorTreatmentAnnualMan * 10_000 * majorYearsInPhase;
-      if (hasNonCoveredMajor) {
-        majorAndHighClassPaid += input.insurance.highClassNonCoveredAnnualMan * 10_000 * majorYearsInPhase;
+    for (let y = 1; y <= majorYearsInPhase; y++) {
+      majorAndHighClassPaid += input.insurance.majorTreatmentAnnualMan * 10_000;
+      const hasNonCoveredInYear =
+        y === 1
+          ? p.treatments.some((t) => !t.isCovered)
+          : chemoItems.some((t) => !t.isCovered && Math.max(1, t.years || 1) >= y);
+      if (hasNonCoveredInYear) {
+        majorAndHighClassPaid += input.insurance.highClassNonCoveredAnnualMan * 10_000;
       }
     }
 

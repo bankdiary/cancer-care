@@ -9,8 +9,10 @@ import {
   TRANSPLANT_OPTIONS,
 } from '../data/cancerData';
 import {
+  ActiveChemoOption,
   ChemoOption,
   RadiationOption,
+  StepOverrideKey,
   SurgeryOption,
   TransplantOption,
   TreatmentDetail,
@@ -34,7 +36,7 @@ interface Props {
   ) => void;
   onUpdateStepOverride: (
     phase: 'first' | 'recurrence',
-    category: 'surgery' | 'chemo' | 'radiation' | 'transplant',
+    overrideKey: StepOverrideKey,
     patch: Partial<TreatmentDetail>
   ) => void;
   onResetDefault: () => void;
@@ -51,10 +53,12 @@ interface PhaseBlockProps {
     optionKey: string
   ) => void;
   onUpdateOverride: (
-    category: 'surgery' | 'chemo' | 'radiation' | 'transplant',
+    overrideKey: StepOverrideKey,
     patch: Partial<TreatmentDetail>
   ) => void;
 }
+
+const CHEMO_ORDER: ActiveChemoOption[] = ['standard', 'targeted', 'immuno'];
 
 const PhaseBlock: React.FC<PhaseBlockProps> = ({
   phase,
@@ -68,20 +72,31 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
   const [editingStep, setEditingStep] = useState<string | null>(null);
 
   const steps: TreatmentDetail[] = [];
-  const categories: Array<{
-    cat: 'surgery' | 'chemo' | 'radiation' | 'transplant';
-    val: string;
-  }> = [
-    { cat: 'surgery', val: state.surgery },
-    { cat: 'chemo', val: state.chemo },
-    { cat: 'radiation', val: state.radiation },
-    { cat: 'transplant', val: state.transplant },
-  ];
 
-  for (const item of categories) {
-    const d = buildTreatmentDetail(item.cat, item.val, state.overrides[item.cat]);
-    if (d) steps.push(d);
+  const surgeryDetail = buildTreatmentDetail('surgery', state.surgery, state.overrides['surgery']);
+  if (surgeryDetail) steps.push(surgeryDetail);
+
+  for (const chemoKey of CHEMO_ORDER) {
+    if (state.chemo.includes(chemoKey)) {
+      const overrideKey: StepOverrideKey = `chemo-${chemoKey}`;
+      const chemoDetail = buildTreatmentDetail('chemo', chemoKey, state.overrides[overrideKey]);
+      if (chemoDetail) steps.push(chemoDetail);
+    }
   }
+
+  const radiationDetail = buildTreatmentDetail(
+    'radiation',
+    state.radiation,
+    state.overrides['radiation']
+  );
+  if (radiationDetail) steps.push(radiationDetail);
+
+  const transplantDetail = buildTreatmentDetail(
+    'transplant',
+    state.transplant,
+    state.overrides['transplant']
+  );
+  if (transplantDetail) steps.push(transplantDetail);
 
   return (
     <div className="pt-5 border-t border-slate-100 first:border-t-0 first:pt-0">
@@ -116,14 +131,20 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-          <span className="text-xs font-medium text-slate-500 w-12 shrink-0">약물</span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-1.5 sm:w-12 shrink-0">
+            <span className="text-xs font-medium text-slate-500">약물</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
             {CHEMO_OPTIONS.map((opt) => {
-              const active = state.chemo === opt.key;
+              const active =
+                opt.key === 'none'
+                  ? state.chemo.length === 0
+                  : state.chemo.includes(opt.key as ActiveChemoOption);
               return (
                 <button
                   key={opt.key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onChangeOption('chemo', opt.key as ChemoOption)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
@@ -135,6 +156,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                 </button>
               );
             })}
+            <span className="text-[11px] text-slate-400 ml-1 whitespace-nowrap">중복 선택 가능</span>
           </div>
         </div>
 
@@ -195,7 +217,9 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
       ) : (
         <div className="space-y-2.5">
           {steps.map((step, idx) => {
-            const isEditing = editingStep === `${phase}-${step.category}`;
+            const overrideKey = step.id as StepOverrideKey;
+            const stepKey = `${phase}-${step.id}`;
+            const isEditing = editingStep === stepKey;
             const costDisplay =
               step.includedInBasic || step.cost === 0
                 ? ''
@@ -255,9 +279,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        setEditingStep(isEditing ? null : `${phase}-${step.category}`)
-                      }
+                      onClick={() => setEditingStep(isEditing ? null : stepKey)}
                       className={`text-xs font-semibold text-[#18358A] hover:underline cursor-pointer ${
                         costDisplay ? 'mt-1.5' : 'mt-1'
                       }`}
@@ -282,7 +304,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                           value={step.includedInBasic ? 0 : Math.round(step.cost / 10_000)}
                           onChange={(e) => {
                             const valMan = Math.max(0, Number(e.target.value) || 0);
-                            onUpdateOverride(step.category, {
+                            onUpdateOverride(overrideKey, {
                               cost: valMan * 10_000,
                               includedInBasic: valMan === 0 && step.isCovered,
                             });
@@ -299,7 +321,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateOverride(step.category, {
+                            onUpdateOverride(overrideKey, {
                               isCovered: false,
                               includedInBasic: false,
                             })
@@ -315,7 +337,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateOverride(step.category, {
+                            onUpdateOverride(overrideKey, {
                               isCovered: true,
                               includedInBasic: step.cost === 0,
                             })
@@ -337,7 +359,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateOverride(step.category, {
+                            onUpdateOverride(overrideKey, {
                               setting: 'inpatient',
                               hospitalDays: step.hospitalDays || 7,
                             })
@@ -353,7 +375,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateOverride(step.category, {
+                            onUpdateOverride(overrideKey, {
                               setting: 'outpatient',
                               outpatientVisits: step.outpatientVisits || 10,
                             })
@@ -379,7 +401,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                             max={365}
                             value={step.hospitalDays}
                             onChange={(e) =>
-                              onUpdateOverride(step.category, {
+                              onUpdateOverride(overrideKey, {
                                 hospitalDays: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
@@ -401,7 +423,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                               max={365}
                               value={step.outpatientVisits}
                               onChange={(e) =>
-                                onUpdateOverride(step.category, {
+                                onUpdateOverride(overrideKey, {
                                   outpatientVisits: Math.max(1, Number(e.target.value) || 1),
                                 })
                               }
@@ -422,7 +444,7 @@ const PhaseBlock: React.FC<PhaseBlockProps> = ({
                                 max={10}
                                 value={step.years}
                                 onChange={(e) =>
-                                  onUpdateOverride(step.category, {
+                                  onUpdateOverride(overrideKey, {
                                     years: Math.max(1, Math.min(10, Number(e.target.value) || 1)),
                                   })
                                 }

@@ -13,8 +13,17 @@ export type CancerId =
 
 export type SurgeryOption = 'none' | 'general' | 'robot';
 export type ChemoOption = 'none' | 'standard' | 'targeted' | 'immuno';
+export type ActiveChemoOption = Exclude<ChemoOption, 'none'>;
 export type RadiationOption = 'none' | 'standard' | 'imrt' | 'proton' | 'heavy_ion';
 export type TransplantOption = 'none' | 'autologous' | 'allogeneic';
+
+export type StepOverrideKey =
+  | 'surgery'
+  | 'chemo-standard'
+  | 'chemo-targeted'
+  | 'chemo-immuno'
+  | 'radiation'
+  | 'transplant';
 
 export type CaregivingType = 'hire_15' | 'hire_12' | 'hire_18' | 'integrated_2' | 'family_0';
 
@@ -43,11 +52,11 @@ export interface TreatmentDetail {
 
 export interface TreatmentPhaseState {
   surgery: SurgeryOption;
-  chemo: ChemoOption;
+  chemo: ActiveChemoOption[];
   radiation: RadiationOption;
   transplant: TransplantOption;
-  /** Custom overrides per category so clicking '바꾸기' preserves edits */
-  overrides: Partial<Record<'surgery' | 'chemo' | 'radiation' | 'transplant', Partial<TreatmentDetail>>>;
+  /** Custom overrides per treatment step so clicking '바꾸기' preserves edits */
+  overrides: Partial<Record<StepOverrideKey, Partial<TreatmentDetail>>>;
 }
 
 export interface CustomerSituation {
